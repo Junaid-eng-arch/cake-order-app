@@ -7,7 +7,7 @@ export const SHOP_NAME = import.meta.env.VITE_SHOP_NAME || "Crumb & Bloom";
 export const SHOP_TAGLINE =
   import.meta.env.VITE_SHOP_TAGLINE || "Handcrafted cakes baked fresh to order";
 export const SHOP_WHATSAPP = (
-  import.meta.env.VITE_WHATSAPP_NUMBER || "919876543210"
+  import.meta.env.VITE_WHATSAPP_NUMBER || ""
 ).replace(/\D/g, "");
 
 const api = axios.create({

@@ -98,17 +98,19 @@ export default function MenuPage() {
               </div>
             </div>
 
-            <a
-              href={`https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(
-                `Hi ${SHOP_NAME}! I have a question about custom cakes.`
-              )}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-biscuit text-cocoa text-xs font-semibold hover:border-berry/40 shadow-sm transition"
-            >
-              <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
-              Chat with us
-            </a>
+            {SHOP_WHATSAPP && (
+              <a
+                href={`https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(
+                  `Hi ${SHOP_NAME}! I have a question about custom cakes.`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-biscuit text-cocoa text-xs font-semibold hover:border-berry/40 shadow-sm transition"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+                Chat with us
+              </a>
+            )}
           </div>
 
           <div className="mt-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/85 border border-biscuit text-[11px] sm:text-xs font-medium text-cocoa-light">
@@ -241,15 +243,17 @@ export default function MenuPage() {
             © {new Date().getFullYear()} {SHOP_NAME}. Freshly baked with love.
           </p>
           <div className="flex items-center gap-4">
-            <a
-              href={`https://wa.me/${SHOP_WHATSAPP}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 hover:text-cocoa font-medium transition"
-            >
-              <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
-              WhatsApp
-            </a>
+            {SHOP_WHATSAPP && (
+              <a
+                href={`https://wa.me/${SHOP_WHATSAPP}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 hover:text-cocoa font-medium transition"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+                WhatsApp
+              </a>
+            )}
             <Link
               to="/admin"
               className="inline-flex items-center gap-1 hover:text-cocoa font-medium transition"

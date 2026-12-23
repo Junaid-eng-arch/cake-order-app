@@ -15,7 +15,11 @@ const formatDeliveryDisplay = (value) => {
 const normalizePhone = (phone = "") => String(phone).replace(/\D/g, "");
 
 const buildOrderWhatsAppUrl = (order) => {
-  const shopNumber = normalizePhone(process.env.SHOP_WHATSAPP_NUMBER || "919876543210");
+  const shopNumber = normalizePhone(
+    process.env.SHOP_WHATSAPP_NUMBER ||
+      process.env.WHATSAPP_NUMBER ||
+      "919656586984"
+  );
   const shopName = process.env.SHOP_NAME || "Crumb & Bloom Bakery";
 
   const lines = [
