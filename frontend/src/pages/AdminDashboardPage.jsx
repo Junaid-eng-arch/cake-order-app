@@ -12,6 +12,7 @@ import {
   MessageCircle,
   CakeSlice,
   QrCode,
+  Store,
 } from "lucide-react";
 import api, { SHOP_NAME, getErrorMessage } from "../api/client";
 import { OrderStatusBadge, PaymentStatusBadge } from "../components/StatusBadge";
@@ -25,22 +26,33 @@ const RANGES = [
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState(null);
+  const [branches, setBranches] = useState([]);
+  const [branchFilter, setBranchFilter] = useState("All");
   const [range, setRange] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    api
+      .get("/branches")
+      .then(({ data }) => setBranches(Array.isArray(data) ? data : []))
+      .catch(() => setBranches([]));
+  }, []);
 
   const fetchStats = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const { data } = await api.get(`/dashboard/stats?range=${range}`);
+      const params = new URLSearchParams({ range });
+      if (branchFilter !== "All") params.set("branch", branchFilter);
+      const { data } = await api.get(`/dashboard/stats?${params.toString()}`);
       setStats(data);
     } catch (err) {
       setError(getErrorMessage(err, "Unable to load dashboard statistics."));
     } finally {
       setLoading(false);
     }
-  }, [range]);
+  }, [range, branchFilter]);
 
   useEffect(() => {
     fetchStats();
@@ -61,7 +73,21 @@ export default function AdminDashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+            className="px-3.5 py-2 rounded-full bg-white border border-biscuit text-xs font-semibold text-cocoa shadow-sm focus:outline-none focus:ring-2 focus:ring-berry/25"
+            aria-label="Filter dashboard by branch"
+          >
+            <option value="All">All Branches</option>
+            {branches.map((b) => (
+              <option key={b._id} value={b.slug}>
+                {b.name} ({b.slug})
+              </option>
+            ))}
+          </select>
+
           <div className="inline-flex p-1 rounded-full bg-white border border-biscuit shadow-sm">
             {RANGES.map((item) => (
               <button
@@ -173,7 +199,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Quick Actions Banner */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Link
           to="/admin/menu"
           className="flex items-center justify-between p-4 rounded-2xl bg-white border border-biscuit hover:border-berry/40 shadow-card transition group"
@@ -193,7 +219,30 @@ export default function AdminDashboardPage() {
         </Link>
 
         <Link
-          to="/admin/orders?date=today"
+          to="/admin/branches"
+          className="flex items-center justify-between p-4 rounded-2xl bg-white border border-biscuit hover:border-berry/40 shadow-card transition group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blush text-cocoa flex items-center justify-center">
+              <Store className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-cocoa">Branches</p>
+              <p className="text-xs text-cocoa-muted">
+                {stats?.activeBranches ?? branches.filter((b) => b.isActive).length} of{" "}
+                {stats?.totalBranches ?? branches.length} active
+              </p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-cocoa-muted group-hover:translate-x-0.5 transition" />
+        </Link>
+
+        <Link
+          to={
+            branchFilter !== "All"
+              ? `/admin/orders?date=today&branch=${branchFilter}`
+              : "/admin/orders?date=today"
+          }
           className="flex items-center justify-between p-4 rounded-2xl bg-white border border-biscuit hover:border-berry/40 shadow-card transition group"
         >
           <div className="flex items-center gap-3">
@@ -313,7 +362,10 @@ export default function AdminDashboardPage() {
                       </span>
                     </div>
                     <p className="text-xs text-cocoa-muted mt-0.5 truncate">
-                      {order.customerName} • {formatShortDate(order.createdAt)}
+                      {order.customerName}
+                      {order.branchName ? ` • ${order.branchName}` : ""}
+                      {" • "}
+                      {formatShortDate(order.createdAt)}
                     </p>
                   </div>
                   <div className="text-right shrink-0 space-y-1">

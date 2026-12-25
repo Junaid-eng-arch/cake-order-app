@@ -1,6 +1,7 @@
 const express = require("express");
 const Cake = require("../models/Cake");
 const Order = require("../models/Order");
+const Branch = require("../models/Branch");
 const { protect } = require("../middleware/auth");
 const { generateOrderId } = require("../utils/orderId");
 const { buildOrderWhatsAppUrl } = require("../utils/whatsapp");
@@ -41,6 +42,7 @@ router.post("/", async (req, res, next) => {
       cakeMessage = "",
       deliveryDate,
       notes = "",
+      branchSlug = "",
     } = req.body;
 
     if (!cakeId || !flavour || !unit || !customerName || !phone || !deliveryDate) {
@@ -82,6 +84,18 @@ router.post("/", async (req, res, next) => {
       return res.status(400).json({ message: "Selected flavour is not available for this cake." });
     }
 
+    // Optional branch lookup by slug
+    let branchDoc = null;
+    const normalizedBranchSlug = String(branchSlug || "").trim().toLowerCase();
+    if (normalizedBranchSlug) {
+      branchDoc = await Branch.findOne({ slug: normalizedBranchSlug, isActive: true });
+      if (!branchDoc) {
+        return res.status(404).json({
+          message: `Branch "${normalizedBranchSlug}" was not found or is currently inactive.`,
+        });
+      }
+    }
+
     const totalPrice = selectedPricing.price * qty;
     const orderId = await generateOrderId();
 
@@ -90,6 +104,9 @@ router.post("/", async (req, res, next) => {
       customerName: String(customerName).trim(),
       phone: String(phone).trim(),
       cakeId: cake._id,
+      branch: branchDoc?._id || null,
+      branchSlug: branchDoc?.slug || "",
+      branchName: branchDoc?.name || "",
       cakeName: cake.name,
       flavour: selectedFlavour,
       unit: selectedPricing.unit,
@@ -100,7 +117,7 @@ router.post("/", async (req, res, next) => {
       notes: String(notes || "").trim().slice(0, 400),
     });
 
-    const whatsappUrl = buildOrderWhatsAppUrl(order);
+    const whatsappUrl = buildOrderWhatsAppUrl(order, branchDoc);
 
     res.status(201).json({
       order,
@@ -114,8 +131,12 @@ router.post("/", async (req, res, next) => {
 // GET /api/orders (Protected)
 router.get("/", protect, async (req, res, next) => {
   try {
-    const { orderStatus, paymentStatus, date, search } = req.query;
+    const { orderStatus, paymentStatus, date, search, branch } = req.query;
     const filter = {};
+
+    if (branch && String(branch).trim() && branch !== "All") {
+      filter.branchSlug = String(branch).trim().toLowerCase();
+    }
 
     if (orderStatus && ORDER_STATUSES.includes(orderStatus)) {
       filter.orderStatus = orderStatus;
@@ -137,7 +158,9 @@ router.get("/", protect, async (req, res, next) => {
       ];
     }
 
-    let orders = await Order.find(filter).sort({ createdAt: -1 });
+    let orders = await Order.find(filter)
+      .populate("branch", "name slug whatsappNumber")
+      .sort({ createdAt: -1 });
 
     if (date === "today") {
       orders = orders.filter((order) => isTodayDateString(order.deliveryDate));
@@ -176,7 +199,7 @@ router.patch("/:id/status", protect, async (req, res, next) => {
     const order = await Order.findByIdAndUpdate(req.params.id, updates, {
       new: true,
       runValidators: true,
-    });
+    }).populate("branch", "name slug whatsappNumber");
 
     if (!order) {
       return res.status(404).json({ message: "Order not found." });

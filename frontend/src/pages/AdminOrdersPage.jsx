@@ -7,6 +7,7 @@ import {
   CalendarClock,
   Phone,
   Sparkles,
+  MapPin,
 } from "lucide-react";
 import api, { SHOP_NAME, getErrorMessage } from "../api/client";
 import Toast from "../components/Toast";
@@ -24,19 +25,29 @@ const PAYMENT_STATUSES = ["Pending", "Advance Paid", "Received"];
 export default function AdminOrdersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
+  const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const [toast, setToast] = useState(null);
 
   const [search, setSearch] = useState("");
+  const [branchFilter, setBranchFilter] = useState(searchParams.get("branch") || "All");
   const [orderStatusFilter, setOrderStatusFilter] = useState("All");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("All");
   const [onlyToday, setOnlyToday] = useState(searchParams.get("date") === "today");
+
+  useEffect(() => {
+    api
+      .get("/branches")
+      .then(({ data }) => setBranches(Array.isArray(data) ? data : []))
+      .catch(() => setBranches([]));
+  }, []);
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
+      if (branchFilter !== "All") params.set("branch", branchFilter);
       if (orderStatusFilter !== "All") params.set("orderStatus", orderStatusFilter);
       if (paymentStatusFilter !== "All") params.set("paymentStatus", paymentStatusFilter);
       if (onlyToday) params.set("date", "today");
@@ -49,21 +60,29 @@ export default function AdminOrdersPage() {
     } finally {
       setLoading(false);
     }
-  }, [orderStatusFilter, paymentStatusFilter, onlyToday, search]);
+  }, [branchFilter, orderStatusFilter, paymentStatusFilter, onlyToday, search]);
 
   useEffect(() => {
     const timer = setTimeout(fetchOrders, 180);
     return () => clearTimeout(timer);
   }, [fetchOrders]);
 
+  const syncParams = (nextBranch, nextOnlyToday) => {
+    const next = {};
+    if (nextBranch && nextBranch !== "All") next.branch = nextBranch;
+    if (nextOnlyToday) next.date = "today";
+    setSearchParams(next);
+  };
+
+  const handleBranchChange = (value) => {
+    setBranchFilter(value);
+    syncParams(value, onlyToday);
+  };
+
   const toggleToday = () => {
     const next = !onlyToday;
     setOnlyToday(next);
-    if (next) {
-      setSearchParams({ date: "today" });
-    } else {
-      setSearchParams({});
-    }
+    syncParams(branchFilter, next);
   };
 
   const handleStatusChange = async (orderId, field, value) => {
@@ -116,6 +135,20 @@ export default function AdminOrdersPage() {
               className="w-full pl-10 pr-4 py-2 rounded-xl bg-cream border border-biscuit text-sm focus:outline-none focus:ring-2 focus:ring-berry/25 focus:border-berry"
             />
           </div>
+
+          <select
+            value={branchFilter}
+            onChange={(e) => handleBranchChange(e.target.value)}
+            className="px-3.5 py-2 rounded-xl bg-cream border border-biscuit text-sm font-medium focus:outline-none focus:ring-2 focus:ring-berry/25"
+            aria-label="Filter by branch"
+          >
+            <option value="All">All Branches</option>
+            {branches.map((b) => (
+              <option key={b._id} value={b.slug}>
+                {b.name} ({b.slug})
+              </option>
+            ))}
+          </select>
 
           <select
             value={orderStatusFilter}
@@ -195,6 +228,12 @@ export default function AdminOrdersPage() {
                       </span>
                       <OrderStatusBadge status={order.orderStatus} />
                       <PaymentStatusBadge status={order.paymentStatus} />
+                      {(order.branch?.name || order.branchName || order.branchSlug) && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blush text-cocoa border border-biscuit">
+                          <MapPin className="w-3 h-3 text-berry" />
+                          {order.branch?.name || order.branchName || order.branchSlug}
+                        </span>
+                      )}
                       {dueToday && order.orderStatus !== "Cancelled" && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-berry-soft text-berry-dark">
                           <CalendarClock className="w-3 h-3" />

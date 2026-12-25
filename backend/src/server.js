@@ -6,6 +6,7 @@ const authRoutes = require("./routes/authRoutes");
 const cakeRoutes = require("./routes/cakeRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
+const branchRoutes = require("./routes/branchRoutes");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -48,6 +49,7 @@ app.get("/api/health", (_req, res) => {
 
 // Routes
 app.use("/api/auth", authRoutes);
+app.use("/api/branches", branchRoutes);
 app.use("/api/cakes", cakeRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/dashboard", dashboardRoutes);

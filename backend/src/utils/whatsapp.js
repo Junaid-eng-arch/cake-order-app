@@ -14,16 +14,19 @@ const formatDeliveryDisplay = (value) => {
 
 const normalizePhone = (phone = "") => String(phone).replace(/\D/g, "");
 
-const buildOrderWhatsAppUrl = (order) => {
+const buildOrderWhatsAppUrl = (order, branch = null) => {
   const shopNumber = normalizePhone(
-    process.env.SHOP_WHATSAPP_NUMBER ||
+    branch?.whatsappNumber ||
+      process.env.SHOP_WHATSAPP_NUMBER ||
       process.env.WHATSAPP_NUMBER ||
       "919656586984"
   );
   const shopName = process.env.SHOP_NAME || "Crumb & Bloom Bakery";
+  const branchName = branch?.name || order.branchName || "";
 
   const lines = [
     `*New Cake Order — ${shopName}*`,
+    branchName ? `*Branch:* ${branchName}` : null,
     `Order ID: *${order.orderId}*`,
     "",
     `*Cake:* ${order.cakeName}`,

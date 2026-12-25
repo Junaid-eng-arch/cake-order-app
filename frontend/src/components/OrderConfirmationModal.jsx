@@ -1,4 +1,4 @@
-import { CheckCircle2, MessageCircle, X, Calendar, CakeSlice } from "lucide-react";
+import { CheckCircle2, MessageCircle, X, Calendar, CakeSlice, MapPin } from "lucide-react";
 import { formatDateTime, formatINR } from "../utils/format";
 
 export default function OrderConfirmationModal({ orderData, onClose }) {
@@ -54,6 +54,12 @@ export default function OrderConfirmationModal({ orderData, onClose }) {
               <p>
                 {order.flavour} • {order.unit} × {order.quantity}
               </p>
+              {order.branchName && (
+                <p className="flex items-center gap-1.5 font-medium text-berry-dark">
+                  <MapPin className="w-3.5 h-3.5" />
+                  Branch: {order.branchName}
+                </p>
+              )}
               {order.cakeMessage && (
                 <p className="italic text-cocoa">Message: &ldquo;{order.cakeMessage}&rdquo;</p>
               )}

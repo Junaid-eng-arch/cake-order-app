@@ -1,6 +1,7 @@
 const express = require("express");
 const Order = require("../models/Order");
 const Cake = require("../models/Cake");
+const Branch = require("../models/Branch");
 const { protect } = require("../middleware/auth");
 
 const router = express.Router();
@@ -37,17 +38,23 @@ const isTodayDelivery = (dateStr) => {
   );
 };
 
-// GET /api/dashboard/stats?range=today|week|all
+// GET /api/dashboard/stats?range=today|week|all&branch=slug
 router.get("/stats", protect, async (req, res, next) => {
   try {
     const startToday = getStartOfToday();
     const startWeek = getStartOfWeek();
+    const branchParam = String(req.query.branch || "").trim().toLowerCase();
+    const orderFilter =
+      branchParam && branchParam !== "all" ? { branchSlug: branchParam } : {};
 
-    const [allOrders, totalCakes, inStockCakes] = await Promise.all([
-      Order.find().sort({ createdAt: -1 }).lean(),
-      Cake.countDocuments(),
-      Cake.countDocuments({ inStock: true }),
-    ]);
+    const [allOrders, totalCakes, inStockCakes, totalBranches, activeBranches] =
+      await Promise.all([
+        Order.find(orderFilter).sort({ createdAt: -1 }).lean(),
+        Cake.countDocuments(),
+        Cake.countDocuments({ inStock: true }),
+        Branch.countDocuments(),
+        Branch.countDocuments({ isActive: true }),
+      ]);
 
     const todayOrdersCount = allOrders.filter((o) => new Date(o.createdAt) >= startToday).length;
     const weekOrdersCount = allOrders.filter((o) => new Date(o.createdAt) >= startWeek).length;
@@ -91,6 +98,8 @@ router.get("/stats", protect, async (req, res, next) => {
       totalRevenue,
       totalCakes,
       inStockCakes,
+      totalBranches,
+      activeBranches,
       todayDeliveriesCount: todayDeliveries.length,
       todayDeliveries: todayDeliveries.slice(0, 8),
       recentOrders: allOrders.slice(0, 6),

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Search,
   CakeSlice,
@@ -8,6 +8,7 @@ import {
   Sparkles,
   RefreshCw,
   X,
+  MapPin,
 } from "lucide-react";
 import api, { SHOP_NAME, SHOP_TAGLINE, SHOP_WHATSAPP, getErrorMessage } from "../api/client";
 import CakeCard from "../components/CakeCard";
@@ -17,6 +18,11 @@ import OrderConfirmationModal from "../components/OrderConfirmationModal";
 const DEFAULT_CATEGORIES = ["All", "Birthday", "Anniversary", "Wedding", "Cupcakes", "Pastry"];
 
 export default function MenuPage() {
+  const [searchParams] = useSearchParams();
+  const branchSlug = (searchParams.get("branch") || "").trim().toLowerCase();
+
+  const [branch, setBranch] = useState(null);
+  const [branchError, setBranchError] = useState("");
   const [cakes, setCakes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -24,6 +30,39 @@ export default function MenuPage() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [selectedCake, setSelectedCake] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
+
+  useEffect(() => {
+    if (!branchSlug) {
+      setBranch(null);
+      setBranchError("");
+      return;
+    }
+
+    let cancelled = false;
+    const fetchBranch = async () => {
+      try {
+        const { data } = await api.get(`/branches/${encodeURIComponent(branchSlug)}`);
+        if (!cancelled) {
+          setBranch(data);
+          setBranchError("");
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setBranch(null);
+          setBranchError(
+            getErrorMessage(err, `Branch "${branchSlug}" could not be found.`)
+          );
+        }
+      }
+    };
+
+    fetchBranch();
+    return () => {
+      cancelled = true;
+    };
+  }, [branchSlug]);
+
+  const activeWhatsApp = (branch?.whatsappNumber || SHOP_WHATSAPP || "").replace(/\D/g, "");
 
   const fetchCakes = useCallback(async () => {
     setLoading(true);
@@ -89,19 +128,29 @@ export default function MenuPage() {
                 <CakeSlice className="w-6 h-6" />
               </div>
               <div>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold text-cocoa leading-tight">
-                  {SHOP_NAME}
-                </h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-cocoa leading-tight">
+                    {SHOP_NAME}
+                  </h1>
+                  {branch && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-berry-soft border border-berry/25 text-berry-dark text-xs font-semibold">
+                      <MapPin className="w-3 h-3" />
+                      {branch.name}
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs sm:text-sm text-cocoa-light mt-0.5">
-                  {SHOP_TAGLINE}
+                  {branch?.address || SHOP_TAGLINE}
                 </p>
               </div>
             </div>
 
-            {SHOP_WHATSAPP && (
+            {activeWhatsApp && (
               <a
-                href={`https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(
-                  `Hi ${SHOP_NAME}! I have a question about custom cakes.`
+                href={`https://wa.me/${activeWhatsApp}?text=${encodeURIComponent(
+                  branch
+                    ? `Hi ${SHOP_NAME} (${branch.name})! I have a question about custom cakes.`
+                    : `Hi ${SHOP_NAME}! I have a question about custom cakes.`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -112,6 +161,12 @@ export default function MenuPage() {
               </a>
             )}
           </div>
+
+          {branchError && (
+            <div className="mt-3 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium">
+              {branchError} Orders will use the main shop contact until a valid branch QR is scanned.
+            </div>
+          )}
 
           <div className="mt-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/85 border border-biscuit text-[11px] sm:text-xs font-medium text-cocoa-light">
             <Sparkles className="w-3.5 h-3.5 text-berry" />
@@ -243,9 +298,9 @@ export default function MenuPage() {
             © {new Date().getFullYear()} {SHOP_NAME}. Freshly baked with love.
           </p>
           <div className="flex items-center gap-4">
-            {SHOP_WHATSAPP && (
+            {activeWhatsApp && (
               <a
-                href={`https://wa.me/${SHOP_WHATSAPP}`}
+                href={`https://wa.me/${activeWhatsApp}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 hover:text-cocoa font-medium transition"
@@ -269,6 +324,7 @@ export default function MenuPage() {
       {selectedCake && (
         <CakeOrderModal
           cake={selectedCake}
+          branch={branch}
           onClose={() => setSelectedCake(null)}
           onOrderSuccess={handleOrderSuccess}
         />

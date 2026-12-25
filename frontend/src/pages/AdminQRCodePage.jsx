@@ -1,12 +1,42 @@
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { QRCodeCanvas } from "qrcode.react";
-import { Download, Printer, Copy, Check, CakeSlice } from "lucide-react";
-import { SHOP_NAME, SHOP_TAGLINE } from "../api/client";
+import { Download, Printer, Copy, Check, CakeSlice, MapPin } from "lucide-react";
+import api, { SHOP_NAME, SHOP_TAGLINE } from "../api/client";
 
 export default function AdminQRCodePage() {
-  const [menuUrl, setMenuUrl] = useState(() => window.location.origin);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [branches, setBranches] = useState([]);
+  const [selectedSlug, setSelectedSlug] = useState(searchParams.get("branch") || "");
+  const [baseUrl, setBaseUrl] = useState(() => window.location.origin);
   const [copied, setCopied] = useState(false);
   const qrWrapperRef = useRef(null);
+
+  useEffect(() => {
+    api
+      .get("/branches")
+      .then(({ data }) => setBranches(Array.isArray(data) ? data : []))
+      .catch(() => setBranches([]));
+  }, []);
+
+  const selectedBranch = useMemo(
+    () => branches.find((b) => b.slug === selectedSlug) || null,
+    [branches, selectedSlug]
+  );
+
+  const menuUrl = useMemo(() => {
+    const cleanBase = (baseUrl || window.location.origin).replace(/\/+$/, "");
+    return selectedSlug ? `${cleanBase}/?branch=${selectedSlug}` : cleanBase;
+  }, [baseUrl, selectedSlug]);
+
+  const handleBranchSelect = (slug) => {
+    setSelectedSlug(slug);
+    if (slug) {
+      setSearchParams({ branch: slug });
+    } else {
+      setSearchParams({});
+    }
+  };
 
   const handleDownload = () => {
     const canvas = qrWrapperRef.current?.querySelector("canvas");
@@ -14,7 +44,8 @@ export default function AdminQRCodePage() {
     const pngUrl = canvas.toDataURL("image/png");
     const link = document.createElement("a");
     link.href = pngUrl;
-    link.download = `${SHOP_NAME.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-qr-menu.png`;
+    const suffix = selectedSlug ? `-${selectedSlug}` : "";
+    link.download = `${SHOP_NAME.toLowerCase().replace(/[^a-z0-9]+/g, "-")}${suffix}-qr-menu.png`;
     link.click();
   };
 
@@ -44,15 +75,48 @@ export default function AdminQRCodePage() {
         <div className="no-print bg-white rounded-3xl border border-biscuit shadow-card p-6 space-y-5">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-cocoa-muted mb-1.5">
-              Public Menu URL
+              Select Branch
+            </label>
+            <select
+              value={selectedSlug}
+              onChange={(e) => handleBranchSelect(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-biscuit text-sm font-medium focus:outline-none focus:ring-2 focus:ring-berry/25 focus:border-berry"
+            >
+              <option value="">Main Menu (No specific branch)</option>
+              {branches.map((b) => (
+                <option key={b._id} value={b.slug}>
+                  {b.name} ({b.slug}) — +{b.whatsappNumber}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-cocoa-muted mb-1.5">
+              App Base URL
+            </label>
+            <input
+              type="url"
+              value={baseUrl}
+              onChange={(e) => setBaseUrl(e.target.value)}
+              placeholder="https://your-bakery.vercel.app"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-biscuit text-sm focus:outline-none focus:ring-2 focus:ring-berry/25 focus:border-berry"
+            />
+            <p className="text-xs text-cocoa-muted mt-1.5">
+              Tip: Replace this with your live Vercel domain before printing posters.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-cocoa-muted mb-1.5">
+              Generated QR URL
             </label>
             <div className="flex gap-2">
               <input
-                type="url"
+                type="text"
+                readOnly
                 value={menuUrl}
-                onChange={(e) => setMenuUrl(e.target.value)}
-                placeholder="https://your-bakery.vercel.app"
-                className="flex-1 px-3.5 py-2.5 rounded-xl bg-cream border border-biscuit text-sm focus:outline-none focus:ring-2 focus:ring-berry/25 focus:border-berry"
+                className="flex-1 px-3.5 py-2.5 rounded-xl bg-cream/70 border border-biscuit text-xs font-mono text-cocoa"
               />
               <button
                 type="button"
@@ -67,9 +131,6 @@ export default function AdminQRCodePage() {
                 )}
               </button>
             </div>
-            <p className="text-xs text-cocoa-muted mt-1.5">
-              Tip: Replace this with your live Vercel URL before printing posters.
-            </p>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3">
@@ -98,7 +159,15 @@ export default function AdminQRCodePage() {
             <CakeSlice className="w-6 h-6" />
           </div>
           <h2 className="font-display text-2xl font-bold text-cocoa">{SHOP_NAME}</h2>
-          <p className="text-xs text-cocoa-light mt-1">{SHOP_TAGLINE}</p>
+          {selectedBranch && (
+            <div className="inline-flex items-center gap-1 mt-2 px-3 py-1 rounded-full bg-berry-soft border border-berry/25 text-berry-dark text-xs font-bold">
+              <MapPin className="w-3.5 h-3.5" />
+              {selectedBranch.name}
+            </div>
+          )}
+          <p className="text-xs text-cocoa-light mt-1.5">
+            {selectedBranch?.address || SHOP_TAGLINE}
+          </p>
 
           <div
             ref={qrWrapperRef}

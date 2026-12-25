@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { X, Minus, Plus, MessageCircle, CalendarClock, Loader2, Sparkles } from "lucide-react";
+import { X, Minus, Plus, MessageCircle, CalendarClock, Loader2, Sparkles, MapPin } from "lucide-react";
 import api, { getErrorMessage } from "../api/client";
 import {
   formatINR,
@@ -7,7 +7,7 @@ import {
   getMinDeliveryDateTime,
 } from "../utils/format";
 
-export default function CakeOrderModal({ cake, onClose, onOrderSuccess }) {
+export default function CakeOrderModal({ cake, branch = null, onClose, onOrderSuccess }) {
   const [selectedUnit, setSelectedUnit] = useState(cake?.pricing?.[0]?.unit || "");
   const [selectedFlavour, setSelectedFlavour] = useState(cake?.flavours?.[0] || "");
   const [quantity, setQuantity] = useState(1);
@@ -59,6 +59,7 @@ export default function CakeOrderModal({ cake, onClose, onOrderSuccess }) {
     try {
       const { data } = await api.post("/orders", {
         cakeId: cake._id,
+        branchSlug: branch?.slug || "",
         unit: currentPricing.unit,
         flavour: selectedFlavour,
         quantity,
@@ -118,6 +119,13 @@ export default function CakeOrderModal({ cake, onClose, onOrderSuccess }) {
         {/* Scrollable Customization Form */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-5">
+            {branch && (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-berry-soft border border-berry/20 text-xs font-semibold text-berry-dark">
+                <MapPin className="w-3.5 h-3.5" />
+                Ordering from: {branch.name}
+              </div>
+            )}
+
             {cake.description && (
               <p className="text-sm text-cocoa-light leading-relaxed">{cake.description}</p>
             )}

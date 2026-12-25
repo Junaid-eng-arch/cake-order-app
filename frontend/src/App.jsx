@@ -7,6 +7,7 @@ import AdminLoginPage from "./pages/AdminLoginPage";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
 import AdminOrdersPage from "./pages/AdminOrdersPage";
 import AdminMenuPage from "./pages/AdminMenuPage";
+import AdminBranchesPage from "./pages/AdminBranchesPage";
 import AdminQRCodePage from "./pages/AdminQRCodePage";
 
 export default function App() {
@@ -32,6 +33,7 @@ export default function App() {
             <Route index element={<AdminDashboardPage />} />
             <Route path="orders" element={<AdminOrdersPage />} />
             <Route path="menu" element={<AdminMenuPage />} />
+            <Route path="branches" element={<AdminBranchesPage />} />
             <Route path="qr" element={<AdminQRCodePage />} />
           </Route>
 

@@ -5,6 +5,7 @@ import {
   ClipboardList,
   CakeSlice,
   QrCode,
+  Store,
   LogOut,
   ExternalLink,
   Menu,
@@ -17,6 +18,7 @@ const NAV_ITEMS = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
   { to: "/admin/orders", label: "Orders", icon: ClipboardList },
   { to: "/admin/menu", label: "Menu / Cakes", icon: CakeSlice },
+  { to: "/admin/branches", label: "Branches", icon: Store },
   { to: "/admin/qr", label: "Shop QR Code", icon: QrCode },
 ];
 

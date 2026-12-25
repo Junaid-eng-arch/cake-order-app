@@ -4,6 +4,46 @@ const mongoose = require("mongoose");
 const connectDB = require("./config/db");
 const Admin = require("./models/Admin");
 const Cake = require("./models/Cake");
+const Branch = require("./models/Branch");
+
+// Replace these names, addresses, and WhatsApp numbers (country code + digits only)
+const SAMPLE_BRANCHES = [
+  {
+    name: "Kozhikode",
+    slug: "shop1",
+    whatsappNumber: "919656586984",
+    address: "Mavoor Road, Kozhikode, Kerala",
+    isActive: true,
+  },
+  {
+    name: "Kochi",
+    slug: "shop2",
+    whatsappNumber: "919656586984",
+    address: "MG Road, Ernakulam, Kochi, Kerala",
+    isActive: true,
+  },
+  {
+    name: "Thrissur",
+    slug: "shop3",
+    whatsappNumber: "919656586984",
+    address: "Round North, Thrissur, Kerala",
+    isActive: true,
+  },
+  {
+    name: "Kannur",
+    slug: "shop4",
+    whatsappNumber: "919656586984",
+    address: "Fort Road, Kannur, Kerala",
+    isActive: true,
+  },
+  {
+    name: "Malappuram",
+    slug: "shop5",
+    whatsappNumber: "919656586984",
+    address: "Up Hill, Malappuram, Kerala",
+    isActive: true,
+  },
+];
 
 const SAMPLE_CAKES = [
   {
@@ -125,6 +165,21 @@ const seed = async () => {
       console.log(`Seeded ${SAMPLE_CAKES.length} sample cakes.`);
     } else {
       console.log(`Skipping sample cakes (found ${cakeCount} existing cakes).`);
+    }
+
+    let createdBranches = 0;
+    for (const branchData of SAMPLE_BRANCHES) {
+      const result = await Branch.updateOne(
+        { slug: branchData.slug },
+        { $setOnInsert: branchData },
+        { upsert: true }
+      );
+      if (result.upsertedCount > 0) createdBranches += 1;
+    }
+    if (createdBranches > 0) {
+      console.log(`Seeded ${createdBranches} branch(es).`);
+    } else {
+      console.log("All 5 sample branches already exist.");
     }
 
     console.log("Seed complete.");

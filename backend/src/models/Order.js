@@ -6,6 +6,9 @@ const orderSchema = new mongoose.Schema(
     customerName: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true },
     cakeId: { type: mongoose.Schema.Types.ObjectId, ref: "Cake" },
+    branch: { type: mongoose.Schema.Types.ObjectId, ref: "Branch", default: null },
+    branchSlug: { type: String, default: "", trim: true, lowercase: true },
+    branchName: { type: String, default: "", trim: true },
     cakeName: { type: String, required: true, trim: true },
     flavour: { type: String, required: true, trim: true },
     unit: { type: String, required: true, trim: true },
@@ -30,6 +33,7 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.index({ createdAt: -1 });
+orderSchema.index({ branchSlug: 1, createdAt: -1 });
 orderSchema.index({ orderStatus: 1, paymentStatus: 1 });
 orderSchema.index({ deliveryDate: 1 });
 
