@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { formatINR, getStartingPrice } from "../utils/format";
+import { formatINR, getOptimizedImageUrl, getStartingPrice } from "../utils/format";
 
 export default function CakeCard({ cake, onSelect }) {
   const startingPrice = getStartingPrice(cake.pricing);
@@ -19,9 +19,10 @@ export default function CakeCard({ cake, onSelect }) {
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-blush">
         <img
-          src={cake.image}
+          src={getOptimizedImageUrl(cake.image, 600)}
           alt={cake.name}
           loading="lazy"
+          decoding="async"
           className={`w-full h-full object-cover transition-transform duration-500 ${
             cake.inStock ? "group-hover:scale-105" : "grayscale-[45%]"
           }`}

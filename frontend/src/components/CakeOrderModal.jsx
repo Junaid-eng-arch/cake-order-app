@@ -5,6 +5,7 @@ import {
   formatINR,
   getDefaultDeliveryDateTime,
   getMinDeliveryDateTime,
+  getOptimizedImageUrl,
 } from "../utils/format";
 
 export default function CakeOrderModal({ cake, branch = null, onClose, onOrderSuccess }) {
@@ -92,8 +93,10 @@ export default function CakeOrderModal({ cake, branch = null, onClose, onOrderSu
         {/* Top Hero Image */}
         <div className="relative h-48 sm:h-56 shrink-0 bg-blush overflow-hidden">
           <img
-            src={cake.image}
+            src={getOptimizedImageUrl(cake.image, 800)}
             alt={cake.name}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-cocoa/65 via-cocoa/10 to-transparent" />
