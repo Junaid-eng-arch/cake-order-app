@@ -16,15 +16,42 @@ import CakeOrderModal from "../components/CakeOrderModal";
 import OrderConfirmationModal from "../components/OrderConfirmationModal";
 
 const DEFAULT_CATEGORIES = ["All", "Birthday", "Anniversary", "Wedding", "Cupcakes", "Pastry"];
+const CAKES_CACHE_KEY = "cake_menu_cache_v1";
+const BRANCH_CACHE_PREFIX = "cake_branch_cache_v1_";
+
+const readCache = (key) => {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeCache = (key, data) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    // ignore storage quota errors
+  }
+};
 
 export default function MenuPage() {
   const [searchParams] = useSearchParams();
   const branchSlug = (searchParams.get("branch") || "").trim().toLowerCase();
 
-  const [branch, setBranch] = useState(null);
+  const [branch, setBranch] = useState(() =>
+    branchSlug ? readCache(`${BRANCH_CACHE_PREFIX}${branchSlug}`) : null
+  );
   const [branchError, setBranchError] = useState("");
-  const [cakes, setCakes] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [cakes, setCakes] = useState(() => {
+    const cached = readCache(CAKES_CACHE_KEY);
+    return Array.isArray(cached) ? cached : [];
+  });
+  const [loading, setLoading] = useState(() => {
+    const cached = readCache(CAKES_CACHE_KEY);
+    return !Array.isArray(cached) || cached.length === 0;
+  });
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
@@ -38,6 +65,11 @@ export default function MenuPage() {
       return;
     }
 
+    const cachedBranch = readCache(`${BRANCH_CACHE_PREFIX}${branchSlug}`);
+    if (cachedBranch) {
+      setBranch(cachedBranch);
+    }
+
     let cancelled = false;
     const fetchBranch = async () => {
       try {
@@ -45,10 +77,11 @@ export default function MenuPage() {
         if (!cancelled) {
           setBranch(data);
           setBranchError("");
+          writeCache(`${BRANCH_CACHE_PREFIX}${branchSlug}`, data);
         }
       } catch (err) {
         if (!cancelled) {
-          setBranch(null);
+          if (!cachedBranch) setBranch(null);
           setBranchError(
             getErrorMessage(err, `Branch "${branchSlug}" could not be found.`)
           );
@@ -64,21 +97,30 @@ export default function MenuPage() {
 
   const activeWhatsApp = (branch?.whatsappNumber || SHOP_WHATSAPP || "").replace(/\D/g, "");
 
-  const fetchCakes = useCallback(async () => {
-    setLoading(true);
+  const fetchCakes = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+    }
     setError("");
     try {
       const { data } = await api.get("/cakes");
-      setCakes(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? data : [];
+      setCakes(list);
+      writeCache(CAKES_CACHE_KEY, list);
     } catch (err) {
-      setError(getErrorMessage(err, "Unable to load our menu right now."));
+      // Keep stale cached catalog visible if Render free tier is waking up or offline
+      if (!silent) {
+        setError(getErrorMessage(err, "Unable to load our menu right now."));
+      }
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchCakes();
+    const cached = readCache(CAKES_CACHE_KEY);
+    const hasCache = Array.isArray(cached) && cached.length > 0;
+    fetchCakes({ silent: hasCache });
   }, [fetchCakes]);
 
   const categories = useMemo(() => {
@@ -284,8 +326,14 @@ export default function MenuPage() {
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
-            {filteredCakes.map((cake) => (
-              <CakeCard key={cake._id} cake={cake} onSelect={setSelectedCake} />
+            {filteredCakes.map((cake, index) => (
+              <CakeCard
+                key={cake._id}
+                cake={cake}
+                onSelect={setSelectedCake}
+                priority={index < 4}
+                highPriority={index < 2}
+              />
             ))}
           </div>
         )}

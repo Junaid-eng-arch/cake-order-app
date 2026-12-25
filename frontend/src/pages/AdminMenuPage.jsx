@@ -5,7 +5,7 @@ import Toast from "../components/Toast";
 import CakeFormModal from "../components/CakeFormModal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { StockBadge } from "../components/StatusBadge";
-import { formatINR } from "../utils/format";
+import { formatINR, getOptimizedImageUrl, getResponsiveImageSrcSet } from "../utils/format";
 
 export default function AdminMenuPage() {
   const [cakes, setCakes] = useState([]);
@@ -157,8 +157,12 @@ export default function AdminMenuPage() {
             >
               <div className="relative aspect-[16/10] bg-blush overflow-hidden">
                 <img
-                  src={cake.image}
+                  src={getOptimizedImageUrl(cake.image, 480)}
+                  srcSet={getResponsiveImageSrcSet(cake.image, [320, 480, 640])}
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   alt={cake.name}
+                  loading="lazy"
+                  decoding="async"
                   className={`w-full h-full object-cover ${!cake.inStock ? "opacity-65 grayscale-[40%]" : ""}`}
                 />
                 <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 text-[11px] font-semibold text-cocoa shadow-sm">

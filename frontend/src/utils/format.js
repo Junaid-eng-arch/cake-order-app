@@ -82,5 +82,20 @@ export const getOptimizedImageUrl = (url, width = 600) => {
   if (/^(?:[a-z_]+_[^/,]+,?)+[\/]/i.test(after) && after.includes("f_auto")) {
     return url;
   }
-  return `${url.slice(0, idx + marker.length)}f_auto,q_auto,w_${width}/${after}`;
+  return `${url.slice(0, idx + marker.length)}f_auto,q_auto,c_limit,w_${width}/${after}`;
+};
+
+export const getResponsiveImageSrcSet = (url, widths = [320, 480, 640]) => {
+  if (typeof url !== "string" || !url.includes("res.cloudinary.com") || !url.includes("/upload/")) {
+    return undefined;
+  }
+  const marker = "/upload/";
+  const idx = url.indexOf(marker);
+  const after = url.slice(idx + marker.length);
+  if (/^(?:[a-z_]+_[^/,]+,?)+[\/]/i.test(after) && after.includes("f_auto")) {
+    return undefined;
+  }
+  return widths
+    .map((w) => `${getOptimizedImageUrl(url, w)} ${w}w`)
+    .join(", ");
 };

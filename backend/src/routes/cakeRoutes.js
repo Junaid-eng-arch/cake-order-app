@@ -100,7 +100,10 @@ router.get("/", async (req, res, next) => {
       ];
     }
 
-    const cakes = await Cake.find(filter).sort({ inStock: -1, createdAt: -1 });
+    const cakes = await Cake.find(filter)
+      .sort({ inStock: -1, createdAt: -1 })
+      .lean();
+    res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
     res.json(cakes);
   } catch (err) {
     next(err);
