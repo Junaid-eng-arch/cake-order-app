@@ -1,6 +1,6 @@
 const express = require("express");
 const Branch = require("../models/Branch");
-const { protect } = require("../middleware/auth");
+const { protect, requireSuperAdmin } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -41,8 +41,8 @@ router.get("/:slug", async (req, res, next) => {
   }
 });
 
-// POST /api/branches (Protected - Admin)
-router.post("/", protect, async (req, res, next) => {
+// POST /api/branches (Super Admin only)
+router.post("/", protect, requireSuperAdmin, async (req, res, next) => {
   try {
     const name = String(req.body.name || "").trim();
     const slug = normalizeSlug(req.body.slug || name);
@@ -79,8 +79,8 @@ router.post("/", protect, async (req, res, next) => {
   }
 });
 
-// PUT /api/branches/:id (Protected - Admin)
-router.put("/:id", protect, async (req, res, next) => {
+// PUT /api/branches/:id (Super Admin only)
+router.put("/:id", protect, requireSuperAdmin, async (req, res, next) => {
   try {
     const branch = await Branch.findById(req.params.id);
     if (!branch) {
@@ -132,8 +132,8 @@ router.put("/:id", protect, async (req, res, next) => {
   }
 });
 
-// DELETE /api/branches/:id (Protected - Admin)
-router.delete("/:id", protect, async (req, res, next) => {
+// DELETE /api/branches/:id (Super Admin only)
+router.delete("/:id", protect, requireSuperAdmin, async (req, res, next) => {
   try {
     const branch = await Branch.findByIdAndDelete(req.params.id);
     if (!branch) {

@@ -8,6 +8,7 @@ import AdminDashboardPage from "./pages/AdminDashboardPage";
 import AdminOrdersPage from "./pages/AdminOrdersPage";
 import AdminMenuPage from "./pages/AdminMenuPage";
 import AdminBranchesPage from "./pages/AdminBranchesPage";
+import AdminStaffPage from "./pages/AdminStaffPage";
 import AdminQRCodePage from "./pages/AdminQRCodePage";
 
 export default function App() {
@@ -32,8 +33,30 @@ export default function App() {
           >
             <Route index element={<AdminDashboardPage />} />
             <Route path="orders" element={<AdminOrdersPage />} />
-            <Route path="menu" element={<AdminMenuPage />} />
-            <Route path="branches" element={<AdminBranchesPage />} />
+            <Route
+              path="menu"
+              element={
+                <ProtectedRoute requireSuperAdmin>
+                  <AdminMenuPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="branches"
+              element={
+                <ProtectedRoute requireSuperAdmin>
+                  <AdminBranchesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="staff"
+              element={
+                <ProtectedRoute requireSuperAdmin>
+                  <AdminStaffPage />
+                </ProtectedRoute>
+              }
+            />
             <Route path="qr" element={<AdminQRCodePage />} />
           </Route>
 

@@ -128,13 +128,16 @@ router.post("/", async (req, res, next) => {
   }
 });
 
-// GET /api/orders (Protected)
+// GET /api/orders (Protected — strictly scoped for shop_admin)
 router.get("/", protect, async (req, res, next) => {
   try {
     const { orderStatus, paymentStatus, date, search, branch } = req.query;
     const filter = {};
 
-    if (branch && String(branch).trim() && branch !== "All") {
+    if (req.user.role === "shop_admin") {
+      // Strictly ignore any ?branch= query param and force tenant isolation
+      filter.branch = req.user.branch;
+    } else if (branch && String(branch).trim() && branch !== "All") {
       filter.branchSlug = String(branch).trim().toLowerCase();
     }
 
@@ -172,7 +175,33 @@ router.get("/", protect, async (req, res, next) => {
   }
 });
 
-// PATCH /api/orders/:id/status (Protected)
+// GET /api/orders/:id (Protected — strictly scoped for shop_admin)
+router.get("/:id", protect, async (req, res, next) => {
+  try {
+    const order = await Order.findById(req.params.id).populate(
+      "branch",
+      "name slug whatsappNumber"
+    );
+    if (!order) {
+      return res.status(404).json({ message: "Order not found." });
+    }
+
+    if (req.user.role === "shop_admin") {
+      const orderBranchId = order.branch?._id?.toString() || order.branch?.toString() || "";
+      if (!orderBranchId || orderBranchId !== req.user.branch.toString()) {
+        return res.status(403).json({
+          message: "Forbidden: You can only view orders for your own shop.",
+        });
+      }
+    }
+
+    res.json(order);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/orders/:id/status (Protected — strictly scoped for shop_admin)
 router.patch("/:id/status", protect, async (req, res, next) => {
   try {
     const { orderStatus, paymentStatus } = req.body;
@@ -196,16 +225,31 @@ router.patch("/:id/status", protect, async (req, res, next) => {
       return res.status(400).json({ message: "Provide orderStatus and/or paymentStatus to update." });
     }
 
-    const order = await Order.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
-      runValidators: true,
-    }).populate("branch", "name slug whatsappNumber");
-
-    if (!order) {
+    const existingOrder = await Order.findById(req.params.id);
+    if (!existingOrder) {
       return res.status(404).json({ message: "Order not found." });
     }
 
-    res.json(order);
+    if (req.user.role === "shop_admin") {
+      if (
+        !existingOrder.branch ||
+        existingOrder.branch.toString() !== req.user.branch.toString()
+      ) {
+        return res.status(403).json({
+          message: "Forbidden: You can only update orders belonging to your own shop.",
+        });
+      }
+    }
+
+    Object.assign(existingOrder, updates);
+    await existingOrder.save();
+
+    const populated = await Order.findById(existingOrder._id).populate(
+      "branch",
+      "name slug whatsappNumber"
+    );
+
+    res.json(populated);
   } catch (err) {
     next(err);
   }

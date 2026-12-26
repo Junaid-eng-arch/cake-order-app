@@ -1,35 +1,49 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { QRCodeCanvas } from "qrcode.react";
-import { Download, Printer, Copy, Check, CakeSlice, MapPin } from "lucide-react";
+import { Download, Printer, Copy, Check, CakeSlice, MapPin, Lock } from "lucide-react";
 import api, { SHOP_NAME, SHOP_TAGLINE } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 
 export default function AdminQRCodePage() {
+  const { isShopAdmin, isSuperAdmin, shopBranch } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [branches, setBranches] = useState([]);
-  const [selectedSlug, setSelectedSlug] = useState(searchParams.get("branch") || "");
+  const [selectedSlug, setSelectedSlug] = useState(() =>
+    isShopAdmin && shopBranch?.slug
+      ? shopBranch.slug
+      : searchParams.get("branch") || ""
+  );
   const [baseUrl, setBaseUrl] = useState(() => window.location.origin);
   const [copied, setCopied] = useState(false);
   const qrWrapperRef = useRef(null);
 
   useEffect(() => {
+    if (isShopAdmin && shopBranch?.slug) {
+      setSelectedSlug(shopBranch.slug);
+      return;
+    }
+    if (!isSuperAdmin) return;
     api
       .get("/branches")
       .then(({ data }) => setBranches(Array.isArray(data) ? data : []))
       .catch(() => setBranches([]));
-  }, []);
+  }, [isShopAdmin, isSuperAdmin, shopBranch]);
 
-  const selectedBranch = useMemo(
-    () => branches.find((b) => b.slug === selectedSlug) || null,
-    [branches, selectedSlug]
-  );
+  const selectedBranch = useMemo(() => {
+    if (isShopAdmin) return shopBranch;
+    return branches.find((b) => b.slug === selectedSlug) || null;
+  }, [isShopAdmin, shopBranch, branches, selectedSlug]);
+
+  const effectiveSlug = isShopAdmin ? shopBranch?.slug || "" : selectedSlug;
 
   const menuUrl = useMemo(() => {
     const cleanBase = (baseUrl || window.location.origin).replace(/\/+$/, "");
-    return selectedSlug ? `${cleanBase}/?branch=${selectedSlug}` : cleanBase;
-  }, [baseUrl, selectedSlug]);
+    return effectiveSlug ? `${cleanBase}/?branch=${effectiveSlug}` : cleanBase;
+  }, [baseUrl, effectiveSlug]);
 
   const handleBranchSelect = (slug) => {
+    if (isShopAdmin) return;
     setSelectedSlug(slug);
     if (slug) {
       setSearchParams({ branch: slug });
@@ -44,7 +58,7 @@ export default function AdminQRCodePage() {
     const pngUrl = canvas.toDataURL("image/png");
     const link = document.createElement("a");
     link.href = pngUrl;
-    const suffix = selectedSlug ? `-${selectedSlug}` : "";
+    const suffix = effectiveSlug ? `-${effectiveSlug}` : "";
     link.download = `${SHOP_NAME.toLowerCase().replace(/[^a-z0-9]+/g, "-")}${suffix}-qr-menu.png`;
     link.click();
   };
@@ -75,20 +89,30 @@ export default function AdminQRCodePage() {
         <div className="no-print bg-white rounded-3xl border border-biscuit shadow-card p-6 space-y-5">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-cocoa-muted mb-1.5">
-              Select Branch
+              {isShopAdmin ? "Your Shop Branch" : "Select Branch"}
             </label>
-            <select
-              value={selectedSlug}
-              onChange={(e) => handleBranchSelect(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-biscuit text-sm font-medium focus:outline-none focus:ring-2 focus:ring-berry/25 focus:border-berry"
-            >
-              <option value="">Main Menu (No specific branch)</option>
-              {branches.map((b) => (
-                <option key={b._id} value={b.slug}>
-                  {b.name} ({b.slug}) — +{b.whatsappNumber}
-                </option>
-              ))}
-            </select>
+            {isShopAdmin ? (
+              <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-berry-soft/60 border border-berry/25 text-sm font-semibold text-cocoa">
+                <span className="inline-flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-berry" />
+                  {shopBranch?.name} ({shopBranch?.slug})
+                </span>
+                <Lock className="w-3.5 h-3.5 text-berry-dark" />
+              </div>
+            ) : (
+              <select
+                value={selectedSlug}
+                onChange={(e) => handleBranchSelect(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-biscuit text-sm font-medium focus:outline-none focus:ring-2 focus:ring-berry/25 focus:border-berry"
+              >
+                <option value="">Main Menu (No specific branch)</option>
+                {branches.map((b) => (
+                  <option key={b._id} value={b.slug}>
+                    {b.name} ({b.slug}) — +{b.whatsappNumber}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div>

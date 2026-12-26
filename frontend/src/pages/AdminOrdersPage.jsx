@@ -10,6 +10,7 @@ import {
   MapPin,
 } from "lucide-react";
 import api, { SHOP_NAME, getErrorMessage } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import Toast from "../components/Toast";
 import { OrderStatusBadge, PaymentStatusBadge } from "../components/StatusBadge";
 import {
@@ -23,6 +24,7 @@ const ORDER_STATUSES = ["Pending", "Confirmed", "Delivered", "Cancelled"];
 const PAYMENT_STATUSES = ["Pending", "Advance Paid", "Received"];
 
 export default function AdminOrdersPage() {
+  const { isShopAdmin, isSuperAdmin, shopBranch } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
   const [branches, setBranches] = useState([]);
@@ -31,23 +33,26 @@ export default function AdminOrdersPage() {
   const [toast, setToast] = useState(null);
 
   const [search, setSearch] = useState("");
-  const [branchFilter, setBranchFilter] = useState(searchParams.get("branch") || "All");
+  const [branchFilter, setBranchFilter] = useState(
+    isShopAdmin ? "All" : searchParams.get("branch") || "All"
+  );
   const [orderStatusFilter, setOrderStatusFilter] = useState("All");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("All");
   const [onlyToday, setOnlyToday] = useState(searchParams.get("date") === "today");
 
   useEffect(() => {
+    if (!isSuperAdmin) return;
     api
       .get("/branches")
       .then(({ data }) => setBranches(Array.isArray(data) ? data : []))
       .catch(() => setBranches([]));
-  }, []);
+  }, [isSuperAdmin]);
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      if (branchFilter !== "All") params.set("branch", branchFilter);
+      if (isSuperAdmin && branchFilter !== "All") params.set("branch", branchFilter);
       if (orderStatusFilter !== "All") params.set("orderStatus", orderStatusFilter);
       if (paymentStatusFilter !== "All") params.set("paymentStatus", paymentStatusFilter);
       if (onlyToday) params.set("date", "today");
@@ -60,7 +65,7 @@ export default function AdminOrdersPage() {
     } finally {
       setLoading(false);
     }
-  }, [branchFilter, orderStatusFilter, paymentStatusFilter, onlyToday, search]);
+  }, [isSuperAdmin, branchFilter, orderStatusFilter, paymentStatusFilter, onlyToday, search]);
 
   useEffect(() => {
     const timer = setTimeout(fetchOrders, 180);
@@ -106,7 +111,15 @@ export default function AdminOrdersPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-cocoa">Orders</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-cocoa">Orders</h1>
+            {isShopAdmin && shopBranch?.name && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-berry-soft border border-berry/25 text-berry-dark text-xs font-semibold">
+                <MapPin className="w-3 h-3" />
+                {shopBranch.name}
+              </span>
+            )}
+          </div>
           <p className="text-sm text-cocoa-muted mt-0.5">
             {orders.length} order{orders.length === 1 ? "" : "s"} shown • newest first
           </p>
@@ -136,19 +149,21 @@ export default function AdminOrdersPage() {
             />
           </div>
 
-          <select
-            value={branchFilter}
-            onChange={(e) => handleBranchChange(e.target.value)}
-            className="px-3.5 py-2 rounded-xl bg-cream border border-biscuit text-sm font-medium focus:outline-none focus:ring-2 focus:ring-berry/25"
-            aria-label="Filter by branch"
-          >
-            <option value="All">All Branches</option>
-            {branches.map((b) => (
-              <option key={b._id} value={b.slug}>
-                {b.name} ({b.slug})
-              </option>
-            ))}
-          </select>
+          {isSuperAdmin && (
+            <select
+              value={branchFilter}
+              onChange={(e) => handleBranchChange(e.target.value)}
+              className="px-3.5 py-2 rounded-xl bg-cream border border-biscuit text-sm font-medium focus:outline-none focus:ring-2 focus:ring-berry/25"
+              aria-label="Filter by branch"
+            >
+              <option value="All">All Branches</option>
+              {branches.map((b) => (
+                <option key={b._id} value={b.slug}>
+                  {b.name} ({b.slug})
+                </option>
+              ))}
+            </select>
+          )}
 
           <select
             value={orderStatusFilter}

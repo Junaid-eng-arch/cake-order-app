@@ -44,8 +44,12 @@ router.get("/stats", protect, async (req, res, next) => {
     const startToday = getStartOfToday();
     const startWeek = getStartOfWeek();
     const branchParam = String(req.query.branch || "").trim().toLowerCase();
-    const orderFilter =
-      branchParam && branchParam !== "all" ? { branchSlug: branchParam } : {};
+    const isShopAdmin = req.user.role === "shop_admin";
+    const orderFilter = isShopAdmin
+      ? { branch: req.user.branch }
+      : branchParam && branchParam !== "all"
+      ? { branchSlug: branchParam }
+      : {};
 
     const [allOrders, totalCakes, inStockCakes, totalBranches, activeBranches] =
       await Promise.all([
@@ -98,8 +102,9 @@ router.get("/stats", protect, async (req, res, next) => {
       totalRevenue,
       totalCakes,
       inStockCakes,
-      totalBranches,
-      activeBranches,
+      totalBranches: isShopAdmin ? 1 : totalBranches,
+      activeBranches: isShopAdmin ? 1 : activeBranches,
+      scopedBranch: isShopAdmin ? req.user.branchInfo : null,
       todayDeliveriesCount: todayDeliveries.length,
       todayDeliveries: todayDeliveries.slice(0, 8),
       recentOrders: allOrders.slice(0, 6),

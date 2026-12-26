@@ -1,6 +1,6 @@
 const express = require("express");
 const Cake = require("../models/Cake");
-const { protect } = require("../middleware/auth");
+const { protect, requireSuperAdmin } = require("../middleware/auth");
 const {
   upload,
   isCloudinaryConfigured,
@@ -123,8 +123,8 @@ router.get("/:id", async (req, res, next) => {
   }
 });
 
-// POST /api/cakes (Protected, multipart/form-data)
-router.post("/", protect, ensureCloudinaryConfig, upload.single("image"), async (req, res, next) => {
+// POST /api/cakes (Super Admin only, multipart/form-data)
+router.post("/", protect, requireSuperAdmin, ensureCloudinaryConfig, upload.single("image"), async (req, res, next) => {
   try {
     const name = String(req.body.name || "").trim();
     const category = String(req.body.category || "").trim();
@@ -169,8 +169,8 @@ router.post("/", protect, ensureCloudinaryConfig, upload.single("image"), async 
   }
 });
 
-// PUT /api/cakes/:id (Protected, multipart/form-data or JSON)
-router.put("/:id", protect, maybeUploadImage, async (req, res, next) => {
+// PUT /api/cakes/:id (Super Admin only, multipart/form-data or JSON)
+router.put("/:id", protect, requireSuperAdmin, maybeUploadImage, async (req, res, next) => {
   try {
     const cake = await Cake.findById(req.params.id);
     if (!cake) {
@@ -225,8 +225,8 @@ router.put("/:id", protect, maybeUploadImage, async (req, res, next) => {
   }
 });
 
-// DELETE /api/cakes/:id (Protected)
-router.delete("/:id", protect, async (req, res, next) => {
+// DELETE /api/cakes/:id (Super Admin only)
+router.delete("/:id", protect, requireSuperAdmin, async (req, res, next) => {
   try {
     const cake = await Cake.findByIdAndDelete(req.params.id);
     if (!cake) {

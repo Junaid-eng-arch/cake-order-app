@@ -23,8 +23,9 @@ export const AuthProvider = ({ children }) => {
       }
       try {
         const { data } = await api.get("/auth/me");
-        setAdmin(data.admin);
-        localStorage.setItem("cake_admin_user", JSON.stringify(data.admin));
+        const userObj = data.user || data.admin;
+        setAdmin(userObj);
+        localStorage.setItem("cake_admin_user", JSON.stringify(userObj));
       } catch {
         localStorage.removeItem("cake_admin_token");
         localStorage.removeItem("cake_admin_user");
@@ -39,11 +40,12 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });
+    const userObj = data.user || data.admin;
     localStorage.setItem("cake_admin_token", data.token);
-    localStorage.setItem("cake_admin_user", JSON.stringify(data.admin));
+    localStorage.setItem("cake_admin_user", JSON.stringify(userObj));
     setToken(data.token);
-    setAdmin(data.admin);
-    return data.admin;
+    setAdmin(userObj);
+    return userObj;
   };
 
   const logout = () => {
@@ -53,10 +55,20 @@ export const AuthProvider = ({ children }) => {
     setAdmin(null);
   };
 
+  const role = admin?.role || (admin ? "super_admin" : null);
+  const isSuperAdmin = role === "super_admin";
+  const isShopAdmin = role === "shop_admin";
+  const shopBranch = admin?.branch || null;
+
   return (
     <AuthContext.Provider
       value={{
         admin,
+        user: admin,
+        role,
+        isSuperAdmin,
+        isShopAdmin,
+        shopBranch,
         token,
         loading,
         isAuthenticated: Boolean(token && admin),
